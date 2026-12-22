@@ -26,7 +26,7 @@ import static java.lang.Math.pow;
  */
 public final class Matrix2 implements Matrix {
 
-  private float m00, m01, m10, m11;
+  float m00, m01, m10, m11;
 
   Matrix2() {
   }
@@ -220,45 +220,7 @@ public final class Matrix2 implements Matrix {
       return result;
     }
 
-    int newSize = scale * 2;
-    MatrixN upscaled = new MatrixN(newSize);
-    float[] outData = upscaled.data;
-
-    float v;
-    // Source m00
-    v = m00;
-    for (int k = 0; k < scale; k++) {
-      int offset = k * newSize;
-      for (int l = 0; l < scale; l++) {
-        outData[offset + l] = v;
-      }
-    }
-    // Source m01
-    v = m01;
-    for (int k = 0; k < scale; k++) {
-      int offset = k * newSize + scale;
-      for (int l = 0; l < scale; l++) {
-        outData[offset + l] = v;
-      }
-    }
-    // Source m10
-    v = m10;
-    for (int k = 0; k < scale; k++) {
-      int offset = (scale + k) * newSize;
-      for (int l = 0; l < scale; l++) {
-        outData[offset + l] = v;
-      }
-    }
-    // Source m11
-    v = m11;
-    for (int k = 0; k < scale; k++) {
-      int offset = (scale + k) * newSize + scale;
-      for (int l = 0; l < scale; l++) {
-        outData[offset + l] = v;
-      }
-    }
-
-    return upscaled;
+    throw new IllegalArgumentException("scale can only be 1, 2, or 4");
   }
 
   @Override
@@ -349,10 +311,5 @@ public final class Matrix2 implements Matrix {
       loss += m11 == 0 ? pow(abs(m11 - arrMin0[3]), exponent) : (m11 == 1 ? pow(abs(m11 - arrMax1[3]), exponent) : pow(abs(m11 - arrUnclip[3]), exponent));
       return (float) loss;
     }
-  }
-
-  @Override
-  public String toString() {
-    return "[2x2]:  [" + m00 + ", " + m01 + ", " + m10 + ", " + m11 + "]";
   }
 }

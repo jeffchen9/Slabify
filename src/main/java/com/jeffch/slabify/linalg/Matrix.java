@@ -40,9 +40,9 @@ public interface Matrix extends Cloneable {
         return new Matrix4(arr);
       case 8:
         return new Matrix8(arr);
-      default:
-        return new MatrixN(arr);
     }
+
+    throw new IllegalArgumentException("arr can only be of length 1, 2, 4, or 8");
   }
 
   /**

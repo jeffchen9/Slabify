@@ -18,12 +18,12 @@
 
 package com.jeffch.slabify.shape;
 
+import com.google.common.collect.BiMap;
+import com.google.common.collect.HashBiMap;
 import com.jeffch.slabify.Constants;
 import com.jeffch.slabify.SlabifyWPPlugin;
 import com.jeffch.slabify.linalg.Matrix;
 import com.jeffch.slabify.utils.Utils;
-import com.google.common.collect.BiMap;
-import com.google.common.collect.HashBiMap;
 import org.javatuples.Pair;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -37,11 +37,9 @@ import java.util.*;
  * Utility class for assigning the most appropriate shape to use to add detail to terrain.
  */
 public final class Shapes {
-  private static final Logger logger = LoggerFactory.getLogger(Shapes.class);
-
   public static final List<Shape> shapesList = new ArrayList<>();
   public static final BiMap<Integer, String> shapesMap = HashBiMap.create();
-
+  private static final Logger logger = LoggerFactory.getLogger(Shapes.class);
   // Key: block, Values: block for each shape
   private static final Map<String, String[]> mappings = new HashMap<>();
 
@@ -150,7 +148,7 @@ public final class Shapes {
    * closeness.
    */
   public static Shapemap findMostSimilarShapesRagged(float[][] differenceMap, int resolution, List<Matrix> shapeMatrices,
-                                               List<Matrix> shapeMatricesStacked, boolean[][] mask) {
+                                                     List<Matrix> shapeMatricesStacked, boolean[][] mask) {
     int height = differenceMap.length / resolution;
     int width = differenceMap[0].length / resolution;
     int resolutionSquared = resolution * resolution;

@@ -277,24 +277,7 @@ public final class Matrix4 implements Matrix {
       return result;
     }
 
-    int newSize = scale * 4;
-    MatrixN result = new MatrixN(newSize);
-    float[] outData = result.data;
-
-    for (int i = 0; i < 4; i++) {
-      for (int j = 0; j < 4; j++) {
-        float value = get(i * 4 + j);
-
-        for (int k = 0; k < scale; k++) {
-          int rowOffset = (i * scale + k) * newSize + (j * scale);
-          for (int l = 0; l < scale; l++) {
-            outData[rowOffset + l] = value;
-          }
-        }
-      }
-    }
-
-    return result;
+    throw new IllegalArgumentException("scale can only be 1 or 2");
   }
 
   @Override
@@ -568,11 +551,5 @@ public final class Matrix4 implements Matrix {
       loss += m33 == 0 ? pow(abs(m33 - arrMin0[15]), exponent) : (m33 == 1 ? pow(abs(m33 - arrMax1[15]), exponent) : pow(abs(m33 - arrUnclip[15]), exponent));
       return (float) loss;
     }
-  }
-
-  @Override
-  public String toString() {
-    return "[4x4]:  [" + m00 + ", " + m01 + ", " + m02 + ", " + m03 + ", " + m10 + ", " + m11 + ", " + m12 + ", " + m13
-        + ", " + m20 + ", " + m21 + ", " + m22 + ", " + m23 + ", " + m30 + ", " + m31 + ", " + m32 + ", " + m33 + "]";
   }
 }

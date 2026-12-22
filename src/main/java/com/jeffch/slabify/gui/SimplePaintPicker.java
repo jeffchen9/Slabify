@@ -56,8 +56,6 @@ public final class SimplePaintPicker extends JPanel {
    * @param paint the color.
    */
   public void setPaint(Color paint) {
-    // Now add change listener
-    // firePropertyChange("paint", color, paint);
     color = paint;
     updatePreview();
   }

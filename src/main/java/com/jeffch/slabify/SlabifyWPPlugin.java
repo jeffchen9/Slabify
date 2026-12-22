@@ -34,9 +34,8 @@ import org.pepsoft.worldpainter.plugins.LayerEditorProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.swing.JOptionPane;
-import javax.swing.SwingUtilities;
-import java.awt.Desktop;
+import javax.swing.*;
+import java.awt.*;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -66,16 +65,6 @@ public final class SlabifyWPPlugin extends AbstractPlugin implements CustomLayer
   public SlabifyWPPlugin() {
     super(NAME, VERSION);
     Shapes.init();
-  }
-
-  @Override
-  public void init(WPContext context) {
-    // Respect WorldPainter's own "Check for updates" preference
-    if (Configuration.getInstance().isCheckForUpdates()) {
-      Thread thread = new Thread(SlabifyWPPlugin::checkForUpdate, "Slabify update check");
-      thread.setDaemon(true);
-      thread.start();
-    }
   }
 
   private static void checkForUpdate() {
@@ -145,6 +134,16 @@ public final class SlabifyWPPlugin extends AbstractPlugin implements CustomLayer
     }
 
     return false;
+  }
+
+  @Override
+  public void init(WPContext context) {
+    // Respect WorldPainter's own "Check for updates" preference
+    if (Configuration.getInstance().isCheckForUpdates()) {
+      Thread thread = new Thread(SlabifyWPPlugin::checkForUpdate, "Slabify update check");
+      thread.setDaemon(true);
+      thread.start();
+    }
   }
 
   @Override

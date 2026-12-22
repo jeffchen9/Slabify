@@ -39,11 +39,9 @@ import java.util.*;
  */
 public final class HeadShape extends Shape {
 
-  private static final Logger logger = LoggerFactory.getLogger(HeadShape.class);
-
   public static final String NAME = "head";
   public static final String BLOCK = "minecraft:player_head";
-
+  private static final Logger logger = LoggerFactory.getLogger(HeadShape.class);
   private static final Map<String, String> heads = new HashMap<>();
   private final Material headMaterial = Material.get(BLOCK);
   private final Matrix shape = Matrix.of(new float[][]{
@@ -83,6 +81,15 @@ public final class HeadShape extends Shape {
     }
   }
 
+  /**
+   * Get the head textures, which are loaded from the head mapping file.
+   *
+   * @return a map of block names to the texture of the head to use for each block.
+   */
+  public static Map<String, String> getHeads() {
+    return heads;
+  }
+
   @Override
   public Optional<List<Matrix>> getShapeMatrices(Options selectedOption, int resolution) {
 
@@ -105,14 +112,5 @@ public final class HeadShape extends Shape {
       chunk.setMaterial(localX, worldY, localZ, headMaterial);
       chunk.getTileEntities().add(skull);
     }
-  }
-
-  /**
-   * Get the head textures, which are loaded from the head mapping file.
-   *
-   * @return a map of block names to the texture of the head to use for each block.
-   */
-  public static Map<String, String> getHeads() {
-    return heads;
   }
 }

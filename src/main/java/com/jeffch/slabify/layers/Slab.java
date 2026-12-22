@@ -34,10 +34,7 @@ import org.pepsoft.worldpainter.layers.renderers.LayerRenderer;
 import java.awt.*;
 import java.io.IOException;
 import java.io.ObjectInputStream;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Automatically place slabs according to the heightmap. The user can specify a specific slab to
@@ -55,7 +52,11 @@ public final class Slab extends CustomLayer {
    */
   private static final long serialVersionUID = 2L;
   private MixedMaterial material;
-  private boolean replace = false;
+  @Deprecated
+  @SuppressWarnings("unused")
+  private boolean replace = false; // Deprecated as of version 1.2.0, replaced by "replaceMode"
+  private Replacement replaceMode = Replacement.AIR;
+  private Set<String> replaceSet = new HashSet<>();
   private boolean mimic = false;
   private float height = 0;
   private boolean conquest = false;
@@ -105,6 +106,14 @@ public final class Slab extends CustomLayer {
         shapes.put(shapeName, shape.getDefaultOption());
       }
     }
+
+    // Set to default
+    if (replaceMode == null) {
+      replaceMode = Replacement.AIR;
+    }
+    if (replaceSet == null) {
+      replaceSet = new HashSet<>();
+    }
   }
 
   @Override
@@ -150,7 +159,7 @@ public final class Slab extends CustomLayer {
   public Class<? extends LayerExporter> getExporterType() {
     return SlabCustomLayerExporter.class;
   }
-  
+
   @Override
   public LayerExporter getExporter(Dimension dimension, Platform platform,
                                    ExporterSettings settings) {
@@ -161,7 +170,8 @@ public final class Slab extends CustomLayer {
   public Slab clone() {
     Slab clone = (Slab) super.clone();
     clone.setMaterial(material.clone());
-    clone.setReplaceNonSolidBlocks(replace);
+    clone.setReplacementMethod(replaceMode);
+    clone.setReplaceSet(new HashSet<>(replaceSet));
     clone.setMimic(mimic);
     clone.setHeight(height);
     clone.setAllowConquest(conquest);
@@ -170,26 +180,44 @@ public final class Slab extends CustomLayer {
     clone.setStacking(stacking);
     clone.setInterpolation(interpolation);
     MixedMaterialManager.getInstance().register(clone.material);
-    
+
     return clone;
   }
 
   /**
-   * Get whether the slab will replace all non-solid blocks (other than air).
+   * Get the replacement method.
    *
-   * @return {@code true} if the slab will replace all non-solid blocks.
+   * @return the replacement method.
    */
-  public boolean replacesNonSolidBlocks() {
-    return replace;
+  public Replacement getReplacementMethod() {
+    return replaceMode;
   }
 
   /**
-   * Set whether the slab will replace all non-solid blocks.
+   * Set the replacement mode.
    *
-   * @param replace if the slab will replace all non-solid blocks.
+   * @param replaceMode the replacement mode.
    */
-  public void setReplaceNonSolidBlocks(boolean replace) {
-    this.replace = replace;
+  public void setReplacementMethod(Replacement replaceMode) {
+    this.replaceMode = replaceMode;
+  }
+
+  /**
+   * Get the set of blocks to replace, when the replacement mode is {@link Replacement#CUSTOM}.
+   *
+   * @return the set of blocks to replace.
+   */
+  public Set<String> getReplaceSet() {
+    return replaceSet;
+  }
+
+  /**
+   * Set the set of blocks to replace, when the replacement mode is {@link Replacement#CUSTOM}.
+   *
+   * @param replaceSet the set of blocks to replace.
+   */
+  public void setReplaceSet(Set<String> replaceSet) {
+    this.replaceSet = replaceSet;
   }
 
   /**
@@ -348,6 +376,39 @@ public final class Slab extends CustomLayer {
     @Override
     public String toString() {
       return name;
+    }
+  }
+
+  /**
+   * Options for dealing with existing blocks.
+   */
+  public enum Replacement {
+    /**
+     * Only replace air.
+     */
+    AIR("Only air"),
+    /**
+     * Only replace nonsolid vanilla blocks.
+     */
+    VANILLA("Nonsolid blocks"),
+    /**
+     * Only replace list of custom blocks.
+     */
+    CUSTOM("Custom block list"),
+    /**
+     * Replace everything.
+     */
+    EVERYTHING("All blocks");
+
+    private final String displayName;
+
+    Replacement(String displayName) {
+      this.displayName = displayName;
+    }
+
+    @Override
+    public String toString() {
+      return displayName;
     }
   }
 }

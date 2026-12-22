@@ -4,7 +4,7 @@
 </h1>
 
 This is a _WorldPainter_ plugin designed to add slab and stair detail to terrain and increase
-the effective resolution of the terrain. **Current version: 1.1.0**
+the effective resolution of the terrain. **Current version: 1.2.0**
 
 
 <h2>
@@ -28,13 +28,13 @@ Currently, the following is supported:
 
 ![Conquest comparison](images/conquestcomparison.jpg)
 <h2>
-  <img src="images/logo.png" alt="Logo" width="24" style="vertical-align: middle;">
-  Installation and usage
+<img src="images/logo.png" alt="Logo" width="24" style="vertical-align: middle;">
+Installation and usage
 </h2>
 
 Place the `SlabifyPlugin-X.X.X.jar` into the _WorldPainter_ `plugins` folder. On Windows, this would be
-`%AppData%/Roaming/WorldPainter/plugins`. Alternatively, you can click on "Open plugins folder" in the
-_WorldPainter_ toolbar.
+`%AppData%/Roaming/WorldPainter/plugins`. Alternatively, you can click on "Open plugins folder" in the _WorldPainter_
+toolbar.
 
 ![How to open plugin folder](images/plugins_folder.png)
 
@@ -46,8 +46,8 @@ Creating a slab layer is done in a similar manner to a custom object layer.
 
 | Number | Name                     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 |--------|--------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1      | Name                     | The name of the layer.                                                                                                                                                                                                                                                                                                                                                                                                            |
-| 2      | Paint                    | The color of the layer.                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 1      | Name                     | The name of the layer.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 2      | Paint                    | The color of the layer.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | 3      | Material                 | The material of the slab. This is not used if **Option 5** is selected. The blocks must be full blocks. For example, `minecraft:stone` is correct, but `minecraft:stone_slab` will result in an error.                                                                                                                                                                                                                                                            |
 | 4      | Replace non-solid blocks | Select this option to ensure slabs and other shapes will replace non-solid blocks like grass.                                                                                                                                                                                                                                                                                                                                                                     |
 | 5      | Mimic underlying blocks  | Select this option to enable **Options 10 to 15**.                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -67,7 +67,8 @@ Creating a slab layer is done in a similar manner to a custom object layer.
 All the shapes should be self-explanatory. Note that in Vanilla Minecraft, the shape is only available for
 `minecraft:snow_block` (as snow layers). No issues will arise if a shape that is not available is selected.
 
-**Advanced**: After running the plugin at least once, there should be a file `%AppData%/Roaming/WorldPainter/mappings.csv`.
+**Advanced**: After running the plugin at least once, there should be a file
+`%AppData%/Roaming/WorldPainter/mappings.csv`.
 This file links together blocks and their slab and stair (and Conquest shape) variants. The first column represents
 the block to be entered and the remaining columns represent the variants connected to that block. If you
 are unsure which block to enter to get a certain slab material, this file is your guide. While you can also
@@ -87,4 +88,6 @@ otherwise. As my time is limited, contributions are highly welcome!
   Distributing
 </h2>
 
-Slabify is _open source_ software, licensed under the GPL version 3. This means that if you distribute it, original or in modified form, you must also distribute it (including your changes) as open source under the GPL version 3 (or later). See the [LICENSE](LICENSE) file for details.
+Slabify is _open source_ software, licensed under the GPL version 3. This means that if you distribute it, original or
+in modified form, you must also distribute it (including your changes) as open source under the GPL version 3 (or
+later). See the [LICENSE](LICENSE) file for details.

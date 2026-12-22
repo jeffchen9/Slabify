@@ -26,7 +26,10 @@ import org.jspecify.annotations.Nullable;
 import org.pepsoft.minecraft.Constants;
 import org.pepsoft.minecraft.TileEntity;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Represents the player head tile entity.
@@ -39,9 +42,9 @@ public final class Skull extends TileEntity {
    * Create a new skull.
    *
    * @param texture the texture of the skull.
-   * @param worldX the world x coordinate.
-   * @param worldY the world y coordinate.
-   * @param worldZ the world z coordinate.
+   * @param worldX  the world x coordinate.
+   * @param worldY  the world y coordinate.
+   * @param worldZ  the world z coordinate.
    */
   public Skull(@Nullable String texture, int worldX, int worldY, int worldZ) {
     super(Constants.ID_SKULL);

@@ -58,7 +58,6 @@ public final class StackedShapemap implements Shapemap {
       }
     }
 
-    // This should not happen
     throw new IllegalStateException("None of the values in arr are in allowed");
   }
 

@@ -98,9 +98,9 @@ public final class Matrix1 implements Matrix {
         return new Matrix4(arr);
       case 8:
         return new Matrix8(arr);
-      default:
-        return new MatrixN(arr);
     }
+
+    throw new IllegalArgumentException("arr can only be of length 1, 2, 4, or 8");
   }
 
   @Override
@@ -140,10 +140,5 @@ public final class Matrix1 implements Matrix {
     } else {
       return (float) (m00 == 0 ? pow(abs(m00 - arrMin0[0]), exponent) : (m00 == 1 ? pow(abs(m00 - arrMax1[0]), exponent) : pow(abs(m00 - arrUnclip[0]), exponent)));
     }
-  }
-
-  @Override
-  public String toString() {
-    return "[1x1]:  [" + m00 + "]";
   }
 }

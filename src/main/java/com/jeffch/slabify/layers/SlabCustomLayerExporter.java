@@ -51,8 +51,22 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
     FirstPassLayerExporter {
 
   private static final Logger logger = LoggerFactory.getLogger(SlabCustomLayerExporter.class);
-
+  // Rendering a column of chunks touches at most 6 tiles, so the 8 most recently used shapemaps cover those in use
+  private static final int MAX_CACHED_SHAPEMAPS = 8;
   private final List<Matrix> shapeMatrices = new ArrayList<>();
+  private final List<Matrix> shapeMatricesStacked = new ArrayList<>();
+  private final Map<String, Set<Integer>> availableIndices = new HashMap<>();
+  private final Set<Integer> layerIndices = new HashSet<>();
+  private final Set<Integer> allIndices = new HashSet<>();
+  private final Map<String, Set<Integer>> availableIndicesNoLayer = new HashMap<>();
+  private final Map<String, Set<Integer>> availableIndicesStacked = new HashMap<>();
+  private final Map<Tile, Shapemap> shapemaps = new LinkedHashMap<>(16, 0.75f, true) {
+    @Override
+    protected boolean removeEldestEntry(Entry<Tile, Shapemap> eldest) {
+      return size() > MAX_CACHED_SHAPEMAPS;
+    }
+  };
+  private final boolean stacking;
   private int fullIdx;
   private int fullIdxStacked;
   private int emptyIdx;
@@ -60,29 +74,11 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
   private int[] listLocalIds;
   private int[] listHeights; // 0 if cut, 1+ if fill
   private Options[] listOptions; // Option corresponding to shape
-
-  private final List<Matrix> shapeMatricesStacked = new ArrayList<>();
   private Shape[] listShapesStacked;
   private int[] listLocalIdsStacked;
   private Options[] listOptionsStacked;
-
-  private final Map<String, Set<Integer>> availableIndices = new HashMap<>();
-  private final Set<Integer> layerIndices = new HashSet<>();
-  private final Set<Integer> allIndices = new HashSet<>();
-  private final Map<String, Set<Integer>> availableIndicesNoLayer = new HashMap<>();
-  private final Map<String, Set<Integer>> availableIndicesStacked = new HashMap<>();
-  // Rendering a column of chunks touches at most 6 tiles, so the 8 most recently used shapemaps cover those in use
-  private static final int MAX_CACHED_SHAPEMAPS = 8;
-  private final Map<Tile, Shapemap> shapemaps = new LinkedHashMap<>(16, 0.75f, true) {
-    @Override
-    protected boolean removeEldestEntry(Entry<Tile, Shapemap> eldest) {
-      return size() > MAX_CACHED_SHAPEMAPS;
-    }
-  };
   private int resolution = 1;
   private Map<String, Material> mapping;
-  private final boolean stacking;
-
   // Buffers
   private float[][] heightmapBuffer;
   private float[][] differenceBuffer;
@@ -227,6 +223,25 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
       heightmapBuffer = new float[TILE_SIZE * resolution][TILE_SIZE * resolution];
       differenceBuffer = new float[TILE_SIZE * resolution][TILE_SIZE * resolution];
     }
+  }
+
+  /**
+   * Check whether a block is any kind of water, including flowing water; the same test as WorldPainter's
+   * {@code PostProcessor.containsAnyWater}.
+   */
+  private static boolean isWater(Material material) {
+    return material.containsWater() || material.isNamed(MC_WATER);
+  }
+
+  /**
+   * Get the block to leave in place of a removed block: water if it held water, such as seagrass, so that no air pocket
+   * is left underwater, otherwise air.
+   *
+   * @param removed the removed block.
+   * @return the block to leave in its place.
+   */
+  private static Material emptied(Material removed) {
+    return isWater(removed) ? Material.STATIONARY_WATER : Material.AIR;
   }
 
   /**
@@ -561,14 +576,6 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
   }
 
   /**
-   * Check whether a block is any kind of water, including flowing water; the same test as WorldPainter's
-   * {@code PostProcessor.containsAnyWater}.
-   */
-  private static boolean isWater(Material material) {
-    return material.containsWater() || material.isNamed(MC_WATER);
-  }
-
-  /**
    * Check whether a shape other than a full block may replace a block that is already there. If the layer replaces
    * non-solid blocks, any non-solid block may be replaced; otherwise only air and water.
    *
@@ -576,7 +583,18 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
    * @return {@code true} if the shape may replace the block.
    */
   private boolean canReplace(Material existing) {
-    return layer.replacesNonSolidBlocks() ? !existing.solid : (existing == Material.AIR || isWater(existing));
+    switch (layer.getReplacementMethod()) {
+      case AIR:
+        return existing == Material.AIR || isWater(existing);
+      case CUSTOM:
+        return existing == Material.AIR || isWater(existing) || layer.getReplaceSet().contains(existing.name);
+      case VANILLA:
+        return !existing.solid;
+      case EVERYTHING:
+        return true;
+      default: // This should be reached
+        throw new IllegalArgumentException("The layer's replacement method cannot be null");
+    }
   }
 
   /**
@@ -587,8 +605,8 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
    * @return {@code true} if the two blocks for a double-height block.
    */
   private boolean isDoubleBlock(@Nullable Material lower, @Nullable Material upper) {
-      return lower != null && upper != null && lower.hasProperty(MC_HALF) && lower.getProperty(MC_HALF).equals("lower") &&
-          upper.hasProperty(MC_HALF) && upper.getProperty(MC_HALF).equals("upper") && lower.name.equals(upper.name);
+    return lower != null && upper != null && lower.hasProperty(MC_HALF) && lower.getProperty(MC_HALF).equals("lower") &&
+        upper.hasProperty(MC_HALF) && upper.getProperty(MC_HALF).equals("upper") && lower.name.equals(upper.name);
   }
 
   /**
@@ -613,16 +631,5 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
 
       chunk.setMaterial(x, h, z, emptied(material));
     }
-  }
-
-  /**
-   * Get the block to leave in place of a removed block: water if it held water, such as seagrass, so that no air pocket
-   * is left underwater, otherwise air.
-   *
-   * @param removed the removed block.
-   * @return the block to leave in its place.
-   */
-  private static Material emptied(Material removed) {
-    return isWater(removed) ? Material.STATIONARY_WATER : Material.AIR;
   }
 }

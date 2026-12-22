@@ -63,6 +63,19 @@ public abstract class Shape {
   }
 
   /**
+   * Add a matrix to a list, followed by its rotations by 90, 180 and 270 degrees.
+   *
+   * @param shapes the list to add to.
+   * @param matrix the matrix.
+   */
+  protected static void addRotations(List<Matrix> shapes, Matrix matrix) {
+    shapes.add(matrix);
+    for (int angle = 90; angle < 360; angle += 90) {
+      shapes.add(matrix.rotate(angle));
+    }
+  }
+
+  /**
    * Get the name (not the display name) of the shape.
    *
    * @return the name.
@@ -134,19 +147,6 @@ public abstract class Shape {
    */
   public void place(int worldX, int worldY, int worldZ, int localX, int localZ, Chunk chunk, Material material, Material baseMaterial) {
     chunk.setMaterial(localX, worldY, localZ, material);
-  }
-
-  /**
-   * Add a matrix to a list, followed by its rotations by 90, 180 and 270 degrees.
-   *
-   * @param shapes the list to add to.
-   * @param matrix the matrix.
-   */
-  protected static void addRotations(List<Matrix> shapes, Matrix matrix) {
-    shapes.add(matrix);
-    for (int angle = 90; angle < 360; angle += 90) {
-      shapes.add(matrix.rotate(angle));
-    }
   }
 
   /**

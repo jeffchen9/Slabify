@@ -53,17 +53,17 @@ import java.awt.*;
 import java.awt.Dimension;
 import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
-import java.awt.event.ActionEvent;
-import java.awt.event.InputEvent;
-import java.awt.event.ItemEvent;
-import java.awt.event.KeyEvent;
+import java.awt.event.*;
 import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.io.*;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.text.Collator;
 import java.util.*;
 import java.util.List;
 import java.util.Map.Entry;
+import java.util.stream.Collectors;
 
 import static org.pepsoft.minecraft.Constants.MC_STONE;
 
@@ -74,9 +74,11 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
   // Material
   private JLabel materialLabel;
   private MixedMaterialChooser mixedMaterialSelector;
-  // Replace non-solid blocks
+  // Replace blocks
   private JLabel replaceLabel;
-  private JCheckBox replaceMaterialBox;
+  private JComboBox<Slab.Replacement> replaceBox;
+  private JButton customReplaceBox;
+  private JPanel replaceRow;
   // Shape
   private JLabel shapesLabel;
   private JButton shapesBox;
@@ -116,8 +118,8 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
   // Shapes dialog status
   private JLabel resolutionLabel;
   private JLabel conquestWarningLabel;
-  // Frame
-  private JFrame frame;
+  // Custom replace
+  private JTextArea replaceField;
   // Divider, and the editor width it sets (-1 until dragged)
   private JPanel divider;
   private int editorWidth = -1;
@@ -199,11 +201,13 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
     mixedMaterialSelector.setPlatform(platform);
     mixedMaterialSelector.addPropertyChangeListener("material", event -> settingsChanged());
 
+    // Custom replace list
+    customReplaceBox.addActionListener(e -> openReplaceDialog());
     // Shape selection
     shapesBox.addActionListener(e -> openShapesDialog());
 
     // Keep the preview up to date with the settings as they are edited
-    replaceMaterialBox.addItemListener(e -> settingsChanged());
+    replaceBox.addItemListener(e -> settingsChanged());
     additiveSpinner.addChangeListener(e -> settingsChanged());
     interpolationBox.addActionListener(e -> settingsChanged());
     model.addTableModelListener(e -> settingsChanged());
@@ -240,9 +244,10 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
     paintPicker.setPaint((Color) layer.getPaint());
     paintPicker.setOpacity(layer.getOpacity());
     mixedMaterialSelector.setMaterial(layer.getMaterial());
-    replaceMaterialBox.setSelected(layer.replacesNonSolidBlocks());
+    replaceBox.setSelectedItem(layer.getReplacementMethod());
     mimicBox.setSelected(layer.mimicsTerrain());
     updateMimicTable(layer.getMapping());
+    updateReplaceDialog(layer.getReplaceSet());
     updateShapesDialog(layer.getShapes());
     additiveSpinner.setValue(layer.getHeight());
     conquestBox.setSelected(layer.allowConquest());
@@ -319,7 +324,7 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
     layer.setName(nameField.getText());
     layer.setPaint(paintPicker.getPaint());
     layer.setOpacity(paintPicker.getOpacity());
-    layer.setReplaceNonSolidBlocks(replaceMaterialBox.isSelected());
+    layer.setReplacementMethod((Slab.Replacement) replaceBox.getSelectedItem());
     layer.setMimic(mimicBox.isSelected());
     layer.setHeight(((Number) additiveSpinner.getValue()).floatValue());
     layer.setAllowConquest(conquestBox.isSelected());
@@ -370,10 +375,6 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
         "Full blocks will be automatically be converted to slabs on export");
     mixedMaterialSelector = new MixedMaterialChooser();
 
-    replaceLabel = new JLabel("Replace non-solid blocks:");
-    replaceLabel.setToolTipText("Any blocks which are not solid will be replaced with slabs");
-    replaceMaterialBox = new JCheckBox();
-
     mimicLabel = new JLabel("Mimic underlying blocks:");
     mimicLabel.setToolTipText("Places the slab variant of the underlying block, where possible");
     mimicBox = new JCheckBox();
@@ -388,6 +389,16 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
     conquestLabel = new JLabel("Use Conquest blocks:");
     conquestLabel.setToolTipText("Checking this allows the use of blocks in the conquest namespace");
     conquestBox = new JCheckBox();
+
+    replaceLabel = new JLabel("Replace:");
+    replaceLabel.setToolTipText("Set which blocks will be replaced");
+    replaceBox = new JComboBox<>(Slab.Replacement.values());
+    customReplaceBox = new JButton("Set custom blocks");
+    replaceRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+    replaceRow.add(replaceBox);
+    replaceRow.add(Box.createHorizontalStrut(6));
+    replaceRow.add(customReplaceBox);
+    createReplaceDialog();
 
     shapesLabel = new JLabel("Allowed shapes:");
     shapesLabel.setToolTipText("Set allowed block shapes");
@@ -434,7 +445,7 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
                     GroupLayout.DEFAULT_SIZE)
                 .addComponent(mixedMaterialSelector, GroupLayout.PREFERRED_SIZE,
                     GroupLayout.DEFAULT_SIZE, GroupLayout.DEFAULT_SIZE)
-                .addComponent(replaceMaterialBox)
+                .addComponent(replaceRow)
                 .addComponent(mimicBox)
                 .addComponent(additiveSpinner)
                 .addComponent(conquestBox)
@@ -466,7 +477,7 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
             .addPreferredGap(ComponentPlacement.RELATED)
             .addGroup(layout.createParallelGroup(Alignment.LEADING)
                 .addComponent(replaceLabel)
-                .addComponent(replaceMaterialBox)
+                .addComponent(replaceRow)
             )
             .addPreferredGap(ComponentPlacement.RELATED)
             .addGroup(layout.createParallelGroup(Alignment.LEADING)
@@ -1042,6 +1053,15 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
     }
   }
 
+  private void createReplaceDialog() {
+    replaceField = new JTextArea();
+    replaceField.setBorder(new EmptyBorder(5, 10, 5, 10));
+    replaceField.setRows(8);
+    replaceField.setColumns(30);
+    replaceField.setLineWrap(true);
+    replaceField.setWrapStyleWord(true);
+  }
+
   private void createShapesDialog() {
     shapesPanel = new JPanel(new GridBagLayout());
     GridBagConstraints gbc = new GridBagConstraints();
@@ -1110,6 +1130,10 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
     conquestWarningLabel = new JLabel(UIManager.getIcon("OptionPane.warningIcon"));
     conquestWarningLabel.setBorder(new EmptyBorder(5, 0, 0, 0));
     conquestWarningLabel.setVisible(false);
+  }
+
+  private void updateReplaceDialog(Set<String> replaceSet) {
+    replaceField.setText(String.join("\n", replaceSet));
   }
 
   private void updateShapesDialog(Map<String, Options> shapes) {
@@ -1248,6 +1272,60 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
     return button;
   }
 
+  private void openReplaceDialog() {
+    JFrame parentFrame = (JFrame) SwingUtilities.getAncestorOfClass(JFrame.class, this);
+    JDialog dialog = new JDialog(parentFrame, "Select blocks that can be replaced", true);
+    dialog.setResizable(false);
+    dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+    dialog.setLocationRelativeTo(parentFrame);
+
+    JLabel label = new JLabel("Input shapes (e.g., minecraft:stone) separated by newlines");
+    label.setBorder(new EmptyBorder(5, 10, 5, 10));
+    dialog.add(label, BorderLayout.NORTH);
+
+    JScrollPane scrollPane = new JScrollPane(replaceField,
+        JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+    scrollPane.setBorder(new EmptyBorder(5, 10, 5, 10));
+    dialog.add(scrollPane, BorderLayout.CENTER);
+
+    JButton okButton = new JButton("OK");
+    JButton cancelButton = new JButton("Cancel");
+
+    okButton.addActionListener(e -> {
+      String rawText = replaceField.getText();
+      // Accept comma-, space-, or newline-separated entries,
+      // e.g. "minecraft:stone, minecraft:grass"
+      Set<String> blocks = Arrays.stream(rawText.split("[,\\s]+"))
+          .map(String::trim)
+          .filter(s -> !s.isEmpty())
+          .collect(Collectors.toSet());
+      layer.setReplaceSet(blocks);
+      dialog.dispose();
+    });
+
+    cancelButton.addActionListener(e -> dialog.dispose());
+
+    replaceField.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.CTRL_DOWN_MASK), "submit");
+    replaceField.getActionMap().put("submit", new AbstractAction() {
+      @Override
+      public void actionPerformed(ActionEvent e) {
+        okButton.getActionListeners()[0].actionPerformed(e);
+      }
+    });
+
+    JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+    buttonPanel.setBorder(new EmptyBorder(5, 10, 10, 10));
+    buttonPanel.add(okButton);
+    buttonPanel.add(cancelButton);
+    dialog.add(buttonPanel, BorderLayout.SOUTH);
+
+    dialog.pack();
+
+    dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(),
+        KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+    dialog.setVisible(true);
+  }
+
   private void openShapesDialog() {
     JFrame parentFrame = (JFrame) SwingUtilities.getAncestorOfClass(JFrame.class, this);
     JDialog dialog = new JDialog(parentFrame, "Select allowed shapes", true);
@@ -1338,6 +1416,26 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
 
     private final String[] columnNames = {"Underlying Block", "Slab"};
     private final List<CustomRow> rows = new ArrayList<>();
+
+    // Only blocks in the block mapping are filled in, so nothing is filled in for a misspelt block
+    private static boolean fillSlab(CustomRow row) {
+      String slab = row.getSlab();
+      String block = row.getBlock();
+
+      if ((slab != null && !slab.trim().isEmpty()) || block == null || block.isEmpty()) {
+        return false;
+      }
+
+      String namespace = row.getBlockNamespace() == null ? Constants.MC_NAMESPACE : row.getBlockNamespace();
+
+      if (!Shapes.isAvailable(namespace + ":" + block)) {
+        return false;
+      }
+
+      row.setSlabNamespace(namespace);
+      row.setSlab(block);
+      return true;
+    }
 
     /**
      * Add a new blank row.
@@ -1492,26 +1590,6 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
 
         fireTableCellUpdated(rowIndex, columnIndex);
       }
-    }
-
-    // Only blocks in the block mapping are filled in, so nothing is filled in for a misspelt block
-    private static boolean fillSlab(CustomRow row) {
-      String slab = row.getSlab();
-      String block = row.getBlock();
-
-      if ((slab != null && !slab.trim().isEmpty()) || block == null || block.isEmpty()) {
-        return false;
-      }
-
-      String namespace = row.getBlockNamespace() == null ? Constants.MC_NAMESPACE : row.getBlockNamespace();
-
-      if (!Shapes.isAvailable(namespace + ":" + block)) {
-        return false;
-      }
-
-      row.setSlabNamespace(namespace);
-      row.setSlab(block);
-      return true;
     }
 
     @Override
@@ -1788,6 +1866,10 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
       });
     }
 
+    private static JTextField textField(JComboBox<?> field) {
+      return (JTextField) field.getEditor().getEditorComponent();
+    }
+
     // Setting the text puts the caret at its end, which scrolls a narrow field to the end of its text
     private void showStart() {
       for (JComboBox<String> field : List.of(namespaceField, nameField)) {
@@ -1829,10 +1911,6 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
           nameField.repaint();
         }
       }
-    }
-
-    private static JTextField textField(JComboBox<?> field) {
-      return (JTextField) field.getEditor().getEditorComponent();
     }
 
     @Override

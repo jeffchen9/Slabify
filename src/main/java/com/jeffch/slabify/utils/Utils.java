@@ -306,8 +306,8 @@ public final class Utils {
           continue;
         }
 
-        for (int k = 0 ; k < resolution; k++) {
-          for (int l = 0 ; l < resolution; l++) {
+        for (int k = 0; k < resolution; k++) {
+          for (int l = 0; l < resolution; l++) {
 
             int x = i * resolution + k;
             int y = j * resolution + l;

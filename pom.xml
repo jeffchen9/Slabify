@@ -17,14 +17,14 @@
   ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.jeffch.slabify</groupId>
     <artifactId>SlabifyPlugin</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
 
     <parent>
         <groupId>org.pepsoft.worldpainter</groupId>
@@ -44,7 +44,7 @@
             <groupId>org.pepsoft.worldpainter</groupId>
             <artifactId>WPGUI</artifactId>
             <version>2.26.1</version>
-            <scope>compile</scope>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.javatuples</groupId>
@@ -72,16 +72,16 @@
                 <filtering>false</filtering>
             </resource>
         </resources>
-      <plugins>
-        <plugin>
-          <groupId>org.apache.maven.plugins</groupId>
-          <artifactId>maven-compiler-plugin</artifactId>
-          <configuration>
-            <source>9</source>
-            <target>9</target>
-          </configuration>
-        </plugin>
-      </plugins>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <source>16</source>
+                    <target>16</target>
+                </configuration>
+            </plugin>
+        </plugins>
     </build>
     <profiles>
         <!-- Enable this profile and execute the test phase in order to run your plugin with WorldPainter. -->
@@ -91,7 +91,7 @@
                 <dependency>
                     <groupId>org.pepsoft.worldpainter</groupId>
                     <artifactId>WPGUI</artifactId>
-                    <version>LATEST</version>
+                    <version>2.26.1</version>
                     <scope>compile</scope>
                 </dependency>
             </dependencies>
@@ -117,22 +117,22 @@
                                 <!-- Uncomment this to enable debugging. Change suspend=n to suspend=y if you want to debug plugin loading or initialisation: -->
                                 <!--argument>-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005</argument-->
                                 <!-- These exports are needed from Java 9+ to make the JIDE GUI framework work: -->
-<!--                                <argument>&#45;&#45;add-exports</argument>-->
-<!--                                <argument>java.desktop/com.sun.java.swing.plaf.windows=ALL-UNNAMED</argument>-->
-<!--                                <argument>&#45;&#45;add-exports</argument>-->
-<!--                                <argument>java.desktop/javax.swing.plaf.synth=ALL-UNNAMED</argument>-->
-<!--                                <argument>&#45;&#45;add-exports</argument>-->
-<!--                                <argument>java.desktop/sun.awt.shell=ALL-UNNAMED</argument>-->
-<!--                                <argument>&#45;&#45;add-exports</argument>-->
-<!--                                <argument>java.desktop/sun.swing=ALL-UNNAMED</argument>-->
-<!--                                <argument>&#45;&#45;add-exports</argument>-->
-<!--                                <argument>java.desktop/sun.awt=ALL-UNNAMED</argument>-->
-<!--                                <argument>&#45;&#45;add-exports</argument>-->
-<!--                                <argument>java.desktop/sun.awt.windows=ALL-UNNAMED</argument>-->
-<!--                                <argument>&#45;&#45;add-exports</argument>-->
-<!--                                <argument>java.desktop/sun.awt.image=ALL-UNNAMED</argument>-->
-<!--                                <argument>&#45;&#45;add-exports</argument>-->
-<!--                                <argument>java.base/sun.security.action=ALL-UNNAMED</argument>-->
+                                <!--                                <argument>&#45;&#45;add-exports</argument>-->
+                                <!--                                <argument>java.desktop/com.sun.java.swing.plaf.windows=ALL-UNNAMED</argument>-->
+                                <!--                                <argument>&#45;&#45;add-exports</argument>-->
+                                <!--                                <argument>java.desktop/javax.swing.plaf.synth=ALL-UNNAMED</argument>-->
+                                <!--                                <argument>&#45;&#45;add-exports</argument>-->
+                                <!--                                <argument>java.desktop/sun.awt.shell=ALL-UNNAMED</argument>-->
+                                <!--                                <argument>&#45;&#45;add-exports</argument>-->
+                                <!--                                <argument>java.desktop/sun.swing=ALL-UNNAMED</argument>-->
+                                <!--                                <argument>&#45;&#45;add-exports</argument>-->
+                                <!--                                <argument>java.desktop/sun.awt=ALL-UNNAMED</argument>-->
+                                <!--                                <argument>&#45;&#45;add-exports</argument>-->
+                                <!--                                <argument>java.desktop/sun.awt.windows=ALL-UNNAMED</argument>-->
+                                <!--                                <argument>&#45;&#45;add-exports</argument>-->
+                                <!--                                <argument>java.desktop/sun.awt.image=ALL-UNNAMED</argument>-->
+                                <!--                                <argument>&#45;&#45;add-exports</argument>-->
+                                <!--                                <argument>java.base/sun.security.action=ALL-UNNAMED</argument>-->
                                 <argument>org.pepsoft.worldpainter.Main</argument>
                             </arguments>
                         </configuration>

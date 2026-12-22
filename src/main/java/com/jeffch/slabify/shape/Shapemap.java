@@ -46,9 +46,9 @@ public interface Shapemap {
   /**
    * Get the closest allowable shape index at a point.
    *
-   * @param x the x coordinate.
-   * @param y the y coordinate.
-   * @param relativeZ the relative z coordinate.
+   * @param x              the x coordinate.
+   * @param y              the y coordinate.
+   * @param relativeZ      the relative z coordinate.
    * @param allowedIndices a set of the allowed shape indices.
    * @return the closest allowable shape index.
    */
