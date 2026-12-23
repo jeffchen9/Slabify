@@ -34,6 +34,7 @@ import org.pepsoft.worldpainter.layers.renderers.LayerRenderer;
 import java.awt.*;
 import java.io.IOException;
 import java.io.ObjectInputStream;
+import java.io.Serial;
 import java.util.*;
 
 /**
@@ -50,6 +51,7 @@ public final class Slab extends CustomLayer {
    *   <li>2 for {@code 1.0.0-SNAPSHOT-7} and after</li>
    * </ul>
    */
+  @Serial
   private static final long serialVersionUID = 2L;
   private MixedMaterial material;
   @Deprecated
@@ -92,6 +94,7 @@ public final class Slab extends CustomLayer {
     this.shapes = shapes;
   }
 
+  @Serial
   private void readObject(ObjectInputStream stream) throws IOException, ClassNotFoundException {
     stream.defaultReadObject();
 

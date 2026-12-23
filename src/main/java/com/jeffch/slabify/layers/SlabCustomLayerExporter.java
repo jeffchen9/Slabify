@@ -18,6 +18,7 @@
 
 package com.jeffch.slabify.layers;
 
+import com.jeffch.slabify.shape.Shape;
 import com.jeffch.slabify.Constants;
 import com.jeffch.slabify.linalg.Matrix;
 import com.jeffch.slabify.shape.*;

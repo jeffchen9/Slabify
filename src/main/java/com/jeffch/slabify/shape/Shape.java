@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Abstract class representing a block "shape" like stairs and slabs; a seperate class is needed to account for the
+ * Abstract class representing a block "shape" like stairs and slabs; a separate class is needed to account for the
  * complex shapes provided by Conquest.
  */
 public abstract class Shape {

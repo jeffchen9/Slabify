@@ -24,7 +24,7 @@
 
     <groupId>com.jeffch.slabify</groupId>
     <artifactId>SlabifyPlugin</artifactId>
-    <version>1.2.0</version>
+    <version>1.2.1</version>
 
     <parent>
         <groupId>org.pepsoft.worldpainter</groupId>
