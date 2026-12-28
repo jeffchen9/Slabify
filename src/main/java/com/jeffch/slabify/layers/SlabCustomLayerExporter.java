@@ -23,9 +23,8 @@ import com.jeffch.slabify.Constants;
 import com.jeffch.slabify.linalg.Matrix;
 import com.jeffch.slabify.shape.*;
 import com.jeffch.slabify.shape.Shape.Options;
+import com.jeffch.slabify.utils.Pair;
 import com.jeffch.slabify.utils.Utils;
-import org.javatuples.Pair;
-import org.javatuples.Quartet;
 import org.jspecify.annotations.Nullable;
 import org.pepsoft.minecraft.Chunk;
 import org.pepsoft.minecraft.Material;
@@ -68,6 +67,8 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
     }
   };
   private final boolean stacking;
+  // As block names are in the world, since the list is typed by hand
+  private final Set<String> replaceSet = new HashSet<>();
   private int fullIdx;
   private int fullIdxStacked;
   private int emptyIdx;
@@ -100,6 +101,10 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
 
     stacking = layer.supportsStacking() && layer.allowConquest();
 
+    for (String name : layer.getReplaceSet()) {
+      replaceSet.add(Utils.withNamespace(name.toLowerCase(Locale.ROOT)));
+    }
+
     if (layer.mimicsTerrain()) {
       mapping = layer.getMapping();
 
@@ -115,19 +120,22 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
     } else {
       // If there are shapes that are enabled, get a list of the shapes
 
-      // First, get the resolution
+      // Conquest shapes only have Conquest blocks, so they are left out if the layer does not allow those
+      Map<Shape, Options> shapes = new LinkedHashMap<>();
       for (Entry<String, Options> entry : layer.getShapes().entrySet()) {
-        if (entry.getValue() != Options.DISABLE) {
-          resolution = Math.max(resolution,
-              Shapes.shapesList.get(Shapes.shapesMap.inverse().get(entry.getKey())).getMinResolution(entry.getValue()));
+        Shape shape = Shapes.shapesList.get(Shapes.shapesMap.inverse().get(entry.getKey()));
+
+        if (entry.getValue() != Options.DISABLE && (shape.isVanilla() || layer.allowConquest())) {
+          shapes.put(shape, entry.getValue());
+          resolution = Math.max(resolution, shape.getMinResolution(entry.getValue()));
         }
       }
 
-      List<Quartet<Shape, Integer, Integer, Options>> shapeIndices = new ArrayList<>();
-      List<Quartet<Shape, Integer, Integer, Options>> shapeIndicesStacked = new ArrayList<>();
+      List<ShapeIndex> shapeIndices = new ArrayList<>();
+      List<ShapeIndex> shapeIndicesStacked = new ArrayList<>();
 
-      for (Entry<String, Options> entry : layer.getShapes().entrySet()) {
-        Shape shape = Shapes.shapesList.get(Shapes.shapesMap.inverse().get(entry.getKey()));
+      for (Entry<Shape, Options> entry : shapes.entrySet()) {
+        Shape shape = entry.getKey();
         Optional<List<Matrix>> optBakedShapes = shape.getShapeMatrices(entry.getValue(), resolution);
 
         if (optBakedShapes.isPresent()) {
@@ -137,14 +145,14 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
           shapeMatrices.addAll(bakedShapes);
 
           for (int i = 0; i < bakedShapes.size(); i++) {
-            shapeIndices.add(Quartet.with(shape, i, 1, entry.getValue()));
+            shapeIndices.add(new ShapeIndex(shape, i, 1, entry.getValue()));
           }
 
           if (shape.supportsStacking()) {
             shapeMatricesStacked.addAll(bakedShapes);
 
             for (int i = 0; i < bakedShapes.size(); i++) {
-              shapeIndicesStacked.add(Quartet.with(shape, i, 1, entry.getValue()));
+              shapeIndicesStacked.add(new ShapeIndex(shape, i, 1, entry.getValue()));
             }
           }
 
@@ -157,7 +165,7 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
             }
 
             for (int i = 0; i < bakedShapes.size(); i++) {
-              shapeIndices.add(Quartet.with(shape, i, 2, entry.getValue()));
+              shapeIndices.add(new ShapeIndex(shape, i, 2, entry.getValue()));
             }
 
             // Cut + 0
@@ -168,7 +176,7 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
             }
 
             for (int i = 0; i < bakedShapes.size(); i++) {
-              shapeIndices.add(Quartet.with(shape, i, 0, entry.getValue()));
+              shapeIndices.add(new ShapeIndex(shape, i, 0, entry.getValue()));
             }
           }
         }
@@ -176,14 +184,14 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
 
       // Add additional shapes: full and empty
       shapeMatrices.addAll(FullShape.getInstance().getShapeMatrices(null, resolution).get());
-      shapeIndices.add(Quartet.with(FullShape.getInstance(), 0, 1, null));
+      shapeIndices.add(new ShapeIndex(FullShape.getInstance(), 0, 1, null));
       shapeMatrices.addAll(EmptyShape.getInstance().getShapeMatrices(null, resolution).get());
-      shapeIndices.add(Quartet.with(EmptyShape.getInstance(), 0, 1, null));
+      shapeIndices.add(new ShapeIndex(EmptyShape.getInstance(), 0, 1, null));
 
       shapeMatricesStacked.addAll(FullShape.getInstance().getShapeMatrices(null, resolution).get());
-      shapeIndicesStacked.add(Quartet.with(FullShape.getInstance(), 0, 1, null));
+      shapeIndicesStacked.add(new ShapeIndex(FullShape.getInstance(), 0, 1, null));
       shapeMatricesStacked.addAll(EmptyShape.getInstance().getShapeMatrices(null, resolution).get());
-      shapeIndicesStacked.add(Quartet.with(EmptyShape.getInstance(), 0, 1, null));
+      shapeIndicesStacked.add(new ShapeIndex(EmptyShape.getInstance(), 0, 1, null));
 
       fullIdx = shapeMatrices.size() - 2;
       fullIdxStacked = shapeMatricesStacked.size() - 2;
@@ -198,18 +206,18 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
       listOptionsStacked = new Options[shapeMatricesStacked.size()];
 
       for (int i = 0; i < shapeIndices.size(); i++) {
-        Quartet<Shape, Integer, Integer, Options> q = shapeIndices.get(i);
-        listShapes[i] = q.getValue0();
-        listLocalIds[i] = q.getValue1();
-        listHeights[i] = q.getValue2();
-        listOptions[i] = q.getValue3();
+        ShapeIndex s = shapeIndices.get(i);
+        listShapes[i] = s.shape();
+        listLocalIds[i] = s.localId();
+        listHeights[i] = s.height();
+        listOptions[i] = s.option();
       }
 
       for (int i = 0; i < shapeIndicesStacked.size(); i++) {
-        Quartet<Shape, Integer, Integer, Options> q = shapeIndicesStacked.get(i);
-        listShapesStacked[i] = q.getValue0();
-        listLocalIdsStacked[i] = q.getValue1();
-        listOptionsStacked[i] = q.getValue3();
+        ShapeIndex s = shapeIndicesStacked.get(i);
+        listShapesStacked[i] = s.shape();
+        listLocalIdsStacked[i] = s.localId();
+        listOptionsStacked[i] = s.option();
       }
 
       for (int i = 0; i < listShapes.length; i++) {
@@ -305,7 +313,7 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
 
           // Determine the maximum vertical delta, and if high, switch to an alterative strategy
           Pair<Float, Float> maxMin = Utils.findMinAndMax(differenceBuffer, layerValue, resolution);
-          float heightDelta = maxMin.getValue0() - maxMin.getValue1();
+          float heightDelta = maxMin.first() - maxMin.second();
           if (heightDelta < 5) { // Arbitrary
             shapemap = Shapes.findMostSimilarShapes(differenceBuffer, resolution, shapeMatrices, shapeMatricesStacked, true, layerValue);
           } else { // Steep slopes present and faster to use optimization
@@ -332,11 +340,15 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
 
           // Note: z is vertical direction in this case.
           int terrainHeight = tile.getIntHeight(localX, localZ);
+          Material blockBelow = chunk.getMaterial(x, terrainHeight, z);
+
+          // Do not place anything if the block below is not solid, such as on the Void layer
+          if (!blockBelow.solid) {
+            continue;
+          }
 
           // Block stacking
           if (stacking) {
-            Material blockBelow = chunk.getMaterial(x, terrainHeight, z);
-
             // Do not place anything if there is no slab material specified for the underlying block
             if (layer.mimicsTerrain() && !mapping.containsKey(blockBelow.name)) {
               continue;
@@ -408,8 +420,9 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
 
               // Check for waterlogging; full blocks cannot be waterlogged
               Shape shape = top ? listShapes[idx] : listShapesStacked[idx];
+              int waterLevel = tile.getWaterLevel(localX, localZ);
               if (!(shape instanceof FullShape) && (isWater(blockAbove)
-                  || terrainHeight + relZ + localMinZ < tile.getWaterLevel(localX, localZ))) {
+                  || (terrainHeight < waterLevel && terrainHeight + relZ + localMinZ < waterLevel))) {
                 slabMaterial = Utils.waterlog(slabMaterial);
               }
 
@@ -427,15 +440,9 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
             }
           } else { // No block stacking
             // Get blocks
-            Material blockBelow = chunk.getMaterial(x, terrainHeight, z);
             String materialStr = blockBelow.name;
             Material blockAbove =
                 (terrainHeight < maxHeight - 1) ? chunk.getMaterial(x, terrainHeight + 1, z) : null;
-
-            // Do not place anything if the block below is not solid
-            if (!blockBelow.solid) {
-              continue;
-            }
 
             // Do not place anything if there is no slab material specified for the underlying block
             if (layer.mimicsTerrain() && !mapping.containsKey(materialStr)) {
@@ -534,7 +541,7 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
             } else { // Cut, height == 0
               // Check for waterlogging
               if (isWater(blockBelow) || (blockAbove != null && isWater(blockAbove))
-                  || terrainHeight <= tile.getWaterLevel(localX, localZ)) {
+                  || terrainHeight < tile.getWaterLevel(localX, localZ)) {
                 slabMaterial = Utils.waterlog(slabMaterial);
               }
 
@@ -588,7 +595,7 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
       case AIR:
         return existing == Material.AIR || isWater(existing);
       case CUSTOM:
-        return existing == Material.AIR || isWater(existing) || layer.getReplaceSet().contains(existing.name);
+        return existing == Material.AIR || isWater(existing) || replaceSet.contains(existing.name);
       case VANILLA:
         return !existing.solid;
       case EVERYTHING:
@@ -632,5 +639,8 @@ public final class SlabCustomLayerExporter extends AbstractLayerExporter<Slab> i
 
       chunk.setMaterial(x, h, z, emptied(material));
     }
+  }
+
+  private record ShapeIndex(Shape shape, int localId, int height, @Nullable Options option) {
   }
 }

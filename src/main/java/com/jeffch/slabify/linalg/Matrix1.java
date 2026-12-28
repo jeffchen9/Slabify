@@ -20,9 +20,6 @@ package com.jeffch.slabify.linalg;
 
 import java.util.Arrays;
 
-import static java.lang.Math.abs;
-import static java.lang.Math.pow;
-
 /**
  * Implementation of a 1x1 matrix.
  */
@@ -117,28 +114,16 @@ public final class Matrix1 implements Matrix {
   }
 
   @Override
-  public float getLoss(float[] arr, double exponent, float bound) {
+  public float getLoss(float[] arr, float bound) {
     // Too few terms for stopping early to pay off, so the exact loss is always returned
-    if (exponent == 2) {
-      float l = m00 - arr[0];
-      return l * l;
-    } else if (exponent == 1) {
-      return Math.abs(m00 - arr[0]);
-    } else {
-      return (float) Math.pow(Math.abs(m00 - arr[0]), exponent);
-    }
+    float l = m00 - arr[0];
+    return l * l;
   }
 
   @Override
-  public float getLossClip(float[] arrUnclip, float[] arrMin0, float[] arrMax1, double exponent, float bound) {
+  public float getLossClip(float[] arrUnclip, float[] arrMin0, float[] arrMax1, float bound) {
     // Too few terms for stopping early to pay off, so the exact loss is always returned
-    if (exponent == 2) {
-      float l00 = m00 == 0 ? m00 - arrMin0[0] : (m00 == 1 ? m00 - arrMax1[0] : m00 - arrUnclip[0]);
-      return l00 * l00;
-    } else if (exponent == 1) {
-      return m00 == 0 ? abs(m00 - arrMin0[0]) : (m00 == 1 ? abs(m00 - arrMax1[0]) : abs(m00 - arrUnclip[0]));
-    } else {
-      return (float) (m00 == 0 ? pow(abs(m00 - arrMin0[0]), exponent) : (m00 == 1 ? pow(abs(m00 - arrMax1[0]), exponent) : pow(abs(m00 - arrUnclip[0]), exponent)));
-    }
+    float l00 = m00 == 0 ? m00 - arrMin0[0] : (m00 == 1 ? m00 - arrMax1[0] : m00 - arrUnclip[0]);
+    return l00 * l00;
   }
 }

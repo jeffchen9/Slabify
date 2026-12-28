@@ -33,27 +33,13 @@ public final class Constants {
 
   public static final String CQ_HINGE = "hinge";
   public static final String CQ_LAYER = "layer";
-  public static final double LOSS_EXPONENT;
   // File names
   public static final String MAPPING_NAME = "mappings.csv";
   public static final String HEAD_MAPPING_NAME = "head_mappings.csv";
   public static boolean CORRECT = false;
 
   static {
-    String s = System.getProperty("com.jeffch.slabify.exponent");
-    double exponent = 2;
-
-    if (s != null) {
-      try {
-        exponent = Double.parseDouble(s);
-      } catch (NumberFormatException ignored) {
-        // Keep default of 2
-      }
-    }
-
-    LOSS_EXPONENT = exponent;
-
-    s = System.getProperty("com.jeffch.slabify.correct");
+    String s = System.getProperty("com.jeffch.slabify.correct");
 
     if (s != null) {
       try {

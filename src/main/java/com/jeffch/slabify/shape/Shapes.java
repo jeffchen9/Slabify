@@ -23,8 +23,8 @@ import com.google.common.collect.HashBiMap;
 import com.jeffch.slabify.Constants;
 import com.jeffch.slabify.SlabifyWPPlugin;
 import com.jeffch.slabify.linalg.Matrix;
+import com.jeffch.slabify.utils.Pair;
 import com.jeffch.slabify.utils.Utils;
-import org.javatuples.Pair;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -71,66 +71,74 @@ public final class Shapes {
       shapesMap.put(i, shapesList.get(i).getName());
     }
 
-    // Get the block mapping list
     File mappingFile = Utils.addFileToAppData(Constants.MAPPING_NAME);
 
-    // Load the file
     try {
-      List<String[]> rows = Utils.readCsv(mappingFile);
+      // The user's file is never updated, so the bundled mapping comes first to add the blocks of newer versions
+      loadMappings(Utils.readBundledCsv(Constants.MAPPING_NAME), "the bundled " + Constants.MAPPING_NAME);
+      loadMappings(Utils.readCsv(mappingFile), mappingFile.toString());
+    } catch (IOException e) {
+      throw new RuntimeException(e);
+    }
+  }
 
-      // The file can be edited by hand, so mistakes logged and skipped rather than stopping the plugin
-      if (rows.isEmpty()) {
-        logger.warn("{} is empty, so no blocks have shapes", mappingFile);
-        return;
+  /**
+   * Add the rows of a block mapping, replacing the rows of blocks that are already in it.
+   *
+   * @param rows   the rows, starting with the header.
+   * @param source where the rows come from, for warnings.
+   */
+  private static void loadMappings(List<String[]> rows, String source) {
+    // The file can be edited by hand, so mistakes logged and skipped rather than stopping the plugin
+    if (rows.isEmpty()) {
+      logger.warn("{} is empty, so it is ignored", source);
+      return;
+    }
+
+    // Get and remove header row
+    String[] shapes = rows.get(0);
+    rows.remove(0);
+    // In = csv index; out = index in shapes list, or -1 for a column that is not a shape
+    int[] indices = new int[shapes.length];
+
+    for (int i = 1; i < shapes.length; i++) {
+      // Skip first element
+      Integer index = shapesMap.inverse().get(shapes[i].trim());
+
+      if (index == null) {
+        logger.warn("Column \"{}\" of {} is not a shape, so it is ignored", shapes[i], source);
       }
 
-      // Get and remove header row
-      String[] shapes = rows.get(0);
-      rows.remove(0);
-      // In = csv index; out = index in shapes list, or -1 for a column that is not a shape
-      int[] indices = new int[shapes.length];
+      indices[i] = index == null ? -1 : index;
+    }
 
-      for (int i = 1; i < shapes.length; i++) {
+    for (String[] row : rows) {
+      // A blank line, or one of only commas, which splits into nothing
+      if (row.length == 0 || row[0].isEmpty()) {
+        continue;
+      }
+
+      if (row.length > shapes.length) {
+        logger.warn("The row for {} in {} has more cells than there are columns; the extra cells are ignored", row[0],
+            source);
+      }
+
+      String[] arr = new String[shapesList.size()];
+      String baseMaterial = Utils.withNamespace(row[0]);
+      for (int i = 1; i < Math.min(row.length, shapes.length); i++) {
         // Skip first element
-        Integer index = shapesMap.inverse().get(shapes[i].trim());
-
-        if (index == null) {
-          logger.warn("Column \"{}\" of {} is not a shape, so it is ignored", shapes[i], mappingFile);
-        }
-
-        indices[i] = index == null ? -1 : index;
-      }
-
-      for (String[] row : rows) {
-        // A blank line, or one of only commas, which splits into nothing
-        if (row.length == 0 || row[0].isEmpty()) {
+        if (indices[i] == -1) {
           continue;
         }
 
-        if (row.length > shapes.length) {
-          logger.warn("The row for {} in {} has more cells than there are columns; the extra cells are ignored", row[0],
-              mappingFile);
+        if (row[i].isEmpty()) {
+          arr[indices[i]] = null;
+        } else {
+          arr[indices[i]] = Utils.withNamespace(row[i]);
         }
-
-        String[] arr = new String[shapesList.size()];
-        String baseMaterial = Utils.withNamespace(row[0]);
-        for (int i = 1; i < Math.min(row.length, shapes.length); i++) {
-          // Skip first element
-          if (indices[i] == -1) {
-            continue;
-          }
-
-          if (row[i].isEmpty()) {
-            arr[indices[i]] = null;
-          } else {
-            arr[indices[i]] = Utils.withNamespace(row[i]);
-          }
-        }
-
-        mappings.put(baseMaterial, arr);
       }
-    } catch (IOException e) {
-      throw new RuntimeException(e);
+
+      mappings.put(baseMaterial, arr);
     }
   }
 
@@ -261,8 +269,8 @@ public final class Shapes {
     if (stacking) {
       // Determine global bounds
       Pair<Float, Float> maxMin = Utils.findMinAndMax(differenceMap, mask, resolution);
-      int maxHeight = (int) Math.ceil(maxMin.getValue0());
-      int minHeight = (int) Math.floor(maxMin.getValue1());
+      int maxHeight = (int) Math.ceil(maxMin.first());
+      int minHeight = (int) Math.floor(maxMin.second());
       int vertDiff = maxHeight - minHeight;
 
       short[] shapeMap = new short[height * width * vertDiff * maxShapeSize];
@@ -375,12 +383,12 @@ public final class Shapes {
    */
   public static void findMostSimilarShape(short[] flatMap, int targetOffset, float[] difference, List<Matrix> matrices, long[] scratch) {
     int size = matrices.size();
-    float fullLoss = matrices.get(size - 2).getLoss(difference, Constants.LOSS_EXPONENT, Float.POSITIVE_INFINITY);
-    float emptyLoss = matrices.get(size - 1).getLoss(difference, Constants.LOSS_EXPONENT, Float.POSITIVE_INFINITY);
+    float fullLoss = matrices.get(size - 2).getLoss(difference, Float.POSITIVE_INFINITY);
+    float emptyLoss = matrices.get(size - 1).getLoss(difference, Float.POSITIVE_INFINITY);
     float bound = Math.min(fullLoss, emptyLoss);
 
     for (int i = 0; i < size - 2; i++) {
-      scratch[i] = sortKey(matrices.get(i).getLoss(difference, Constants.LOSS_EXPONENT, bound), i);
+      scratch[i] = sortKey(matrices.get(i).getLoss(difference, bound), i);
     }
     scratch[size - 2] = sortKey(fullLoss, size - 2);
     scratch[size - 1] = sortKey(emptyLoss, size - 1);
@@ -398,14 +406,14 @@ public final class Shapes {
   public static void findMostSimilarShape(short[] flatMap, int targetOffset, float[] differenceUnclip, float[] differenceMin0, float[] differenceMax1, List<Matrix> matrices, long[] scratch) {
     int size = matrices.size();
     float fullLoss = matrices.get(size - 2).getLossClip(differenceUnclip, differenceMin0, differenceMax1,
-        Constants.LOSS_EXPONENT, Float.POSITIVE_INFINITY);
+        Float.POSITIVE_INFINITY);
     float emptyLoss = matrices.get(size - 1).getLossClip(differenceUnclip, differenceMin0, differenceMax1,
-        Constants.LOSS_EXPONENT, Float.POSITIVE_INFINITY);
+        Float.POSITIVE_INFINITY);
     float bound = Math.min(fullLoss, emptyLoss);
 
     for (int i = 0; i < size - 2; i++) {
       scratch[i] = sortKey(matrices.get(i).getLossClip(differenceUnclip, differenceMin0, differenceMax1,
-          Constants.LOSS_EXPONENT, bound), i);
+          bound), i);
     }
     scratch[size - 2] = sortKey(fullLoss, size - 2);
     scratch[size - 1] = sortKey(emptyLoss, size - 1);

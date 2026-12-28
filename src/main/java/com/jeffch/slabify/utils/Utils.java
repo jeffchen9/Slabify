@@ -21,7 +21,6 @@ package com.jeffch.slabify.utils;
 import com.jeffch.slabify.Constants;
 import com.jeffch.slabify.layers.Slab.Interpolation;
 import com.jeffch.slabify.shape.Shapes;
-import org.javatuples.Pair;
 import org.pepsoft.minecraft.Material;
 import org.pepsoft.worldpainter.Configuration;
 import org.pepsoft.worldpainter.Dimension;
@@ -434,8 +433,29 @@ public final class Utils {
    * @throws IOException if there is an error reading the file.
    */
   public static List<String[]> readCsv(File file) throws IOException {
+    return readCsv(Files.newInputStream(file.toPath()));
+  }
+
+  /**
+   * Read a .csv from resources, including any header row.
+   *
+   * @param fileName the name of the resource.
+   * @return the rows of the CSV, represented by a list.
+   * @throws IOException if there is an error reading the resource.
+   */
+  public static List<String[]> readBundledCsv(String fileName) throws IOException {
+    InputStream stream = Shapes.class.getClassLoader().getResourceAsStream(fileName);
+
+    if (stream == null) {
+      throw new IOException(fileName + " not found");
+    }
+
+    return readCsv(stream);
+  }
+
+  private static List<String[]> readCsv(InputStream stream) throws IOException {
     List<String[]> rows = new ArrayList<>();
-    try (BufferedReader reader = new BufferedReader(new InputStreamReader(Files.newInputStream(file.toPath())))) {
+    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream))) {
       String line;
       while ((line = reader.readLine()) != null) {
         rows.add(line.split(","));

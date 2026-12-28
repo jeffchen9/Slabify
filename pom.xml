@@ -24,7 +24,7 @@
 
     <groupId>com.jeffch.slabify</groupId>
     <artifactId>SlabifyPlugin</artifactId>
-    <version>1.2.1</version>
+    <version>1.2.2</version>
 
     <parent>
         <groupId>org.pepsoft.worldpainter</groupId>
@@ -45,11 +45,6 @@
             <artifactId>WPGUI</artifactId>
             <version>2.26.1</version>
             <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.javatuples</groupId>
-            <artifactId>javatuples</artifactId>
-            <version>1.2</version>
         </dependency>
     </dependencies>
 

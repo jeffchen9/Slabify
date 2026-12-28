@@ -48,6 +48,16 @@ public final class Slab extends CustomLayer {
   @Serial
   private Object readResolve() throws ObjectStreamException {
     com.jeffch.slabify.layers.Slab real = new com.jeffch.slabify.layers.Slab(getName(), material);
+    real.setPaint(getPaint());
+    real.setOpacity(getOpacity());
+    real.setBiome(getBiome());
+    real.setHide(isHide());
+    real.setExport(isExport());
+    real.setExportIndex(getExportIndex());
+    real.setPalette(getPalette());
+    real.setPaletteIndex(getPaletteIndex());
+    real.setReplacementMethod(replace ? com.jeffch.slabify.layers.Slab.Replacement.VANILLA
+        : com.jeffch.slabify.layers.Slab.Replacement.AIR);
     real.setMimic(mimic);
     real.setHeight(height);
     real.setAllowConquest(conquest);

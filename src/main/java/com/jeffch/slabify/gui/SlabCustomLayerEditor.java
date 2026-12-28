@@ -26,8 +26,8 @@ import com.jeffch.slabify.shape.HeadShape;
 import com.jeffch.slabify.shape.Shape;
 import com.jeffch.slabify.shape.Shape.Options;
 import com.jeffch.slabify.shape.Shapes;
+import com.jeffch.slabify.utils.Pair;
 import com.jeffch.slabify.utils.Utils;
-import org.javatuples.Pair;
 import org.pepsoft.minecraft.Material;
 import org.pepsoft.worldpainter.*;
 import org.pepsoft.worldpainter.Dimension.Anchor;
@@ -778,6 +778,11 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
           selectedFile = new File(selectedFile.getAbsoluteFile() + ".csv");
         }
 
+        if (selectedFile.exists() && JOptionPane.showConfirmDialog(this, "Replace " + selectedFile.getName() + "?",
+            "Save Mapping", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION) {
+          return;
+        }
+
         saveMappings(selectedFile);
       }
     });
@@ -983,8 +988,8 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
    * @return the material, or nothing if the name is {@code null} or either part is empty after cleaning.
    */
   public Optional<Material> getMaterial(Pair<String, String> p) {
-    String blockNamespace = p.getValue0();
-    String block = p.getValue1();
+    String blockNamespace = p.first();
+    String block = p.second();
 
     if (blockNamespace == null) {
       blockNamespace = Constants.MC_NAMESPACE;
@@ -1019,8 +1024,12 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
 
   private void loadMappings(File location) {
     Map<String, Material> mappings = new LinkedHashMap<>();
+    // More than two columns means another kind of file, even if some of its rows only fill two
+    boolean otherFile = false;
     try {
       for (String[] parts : Utils.readCsv(location)) {
+        otherFile |= parts.length > 2;
+
         if (parts.length == 2) {
           String underlying = Utils.withNamespace(parts[0]);
           String[] slab = Utils.withNamespace(parts[1]).split(":");
@@ -1032,6 +1041,13 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
       }
     } catch (IOException e) {
       throw new RuntimeException(e);
+    }
+
+    // Nor is it a saved mapping if none of its slab blocks have shapes, which is also the case if it has no rows
+    if (otherFile || mappings.values().stream().noneMatch(m -> Shapes.isAvailable(m.name))) {
+      JOptionPane.showMessageDialog(this, location.getName() + " does not look like a saved mapping, so the table was not"
+          + " changed.", "Load Mapping", JOptionPane.WARNING_MESSAGE);
+      return;
     }
 
     updateMimicTable(mappings);
@@ -1212,27 +1228,31 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
   private void updateShapesSummary() {
     int count = 0;
     int resolution = 1;
-    boolean conquestShapes = false;
+    boolean skippedShapes = false;
 
     for (Shape shape : Shapes.shapesList) {
       Options option = getSelectedOption(shape);
 
       if (option != null && option != Options.DISABLE) {
         count++;
-        resolution = Math.max(resolution, shape.getMinResolution(option));
-        conquestShapes |= !shape.isVanilla();
+
+        if (shape.isVanilla() || conquestBox.isSelected()) {
+          resolution = Math.max(resolution, shape.getMinResolution(option));
+        } else {
+          skippedShapes = true;
+        }
       }
     }
 
     resolutionLabel.setText("Export resolution: " + (count == 0 ? "none, as no shapes are enabled" : resolution + "×"));
     String summary = count == 0 ? "No shapes" : count + (count == 1 ? " shape, " : " shapes, ") + resolution + "×";
 
-    // Without Conquest blocks the exporter skips Conquest shapes and stacking, but still counts them in the resolution
+    // Without Conquest blocks the exporter skips Conquest shapes and stacking
     List<String> problems = new ArrayList<>();
 
     if (!conquestBox.isSelected()) {
-      if (conquestShapes) {
-        problems.add("no Conquest blocks are placed, but Conquest shapes still raise the export resolution");
+      if (skippedShapes) {
+        problems.add("Conquest shapes are not placed");
       }
 
       if (stackingCheckBox.isSelected()) {
@@ -1567,10 +1587,10 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
 
         switch (columnIndex) {
           case 0: {
-            boolean changed = !Objects.equals(p.getValue0(), row.getBlockNamespace())
-                || !Objects.equals(p.getValue1(), row.getBlock());
-            row.setBlockNamespace(p.getValue0());
-            row.setBlock(p.getValue1());
+            boolean changed = !Objects.equals(p.first(), row.getBlockNamespace())
+                || !Objects.equals(p.second(), row.getBlock());
+            row.setBlockNamespace(p.first());
+            row.setBlock(p.second());
 
             // Only when the block changes, so that a slab cleared on purpose stays empty
             if (changed && fillSlab(row)) {
@@ -1581,8 +1601,8 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
             break;
           }
           case 1:
-            row.setSlabNamespace(p.getValue0());
-            row.setSlab(p.getValue1());
+            row.setSlabNamespace(p.first());
+            row.setSlab(p.second());
             break;
           default:
             throw new IllegalArgumentException("Invalid column index");
@@ -1920,8 +1940,8 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
         @SuppressWarnings("unchecked")
         Pair<String, String> p = (Pair<String, String>) value;
         namespaceField.setSelectedItem(
-            p.getValue0() == null ? Constants.MC_NAMESPACE : p.getValue0());
-        nameField.setSelectedItem(p.getValue1() == null ? defaultValue : p.getValue1());
+            p.first() == null ? Constants.MC_NAMESPACE : p.first());
+        nameField.setSelectedItem(p.second() == null ? defaultValue : p.second());
         showStart();
       }
 
@@ -1941,8 +1961,8 @@ public final class SlabCustomLayerEditor extends AbstractLayerEditor<Slab> {
         @SuppressWarnings("unchecked")
         Pair<String, String> p = (Pair<String, String>) value;
         namespaceField.setSelectedItem(
-            p.getValue0() == null ? Constants.MC_NAMESPACE : p.getValue0());
-        nameField.setSelectedItem(p.getValue1() == null ? defaultValue : p.getValue1());
+            p.first() == null ? Constants.MC_NAMESPACE : p.first());
+        nameField.setSelectedItem(p.second() == null ? defaultValue : p.second());
         showStart();
       }
 
